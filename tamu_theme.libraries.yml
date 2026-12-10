@@ -101,6 +101,7 @@ advanced-search:
     js/advanced-search.js: {}
   dependencies:
     - core/drupal
+    - core/drupal.announce
     - core/once
 
 aggie-ux-cdn:

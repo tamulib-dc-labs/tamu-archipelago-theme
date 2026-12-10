@@ -467,6 +467,117 @@
   };
 
   // ---------------------------------------------------------------------
+  // Adding and removing rows, for keyboard and screen reader users
+  // ---------------------------------------------------------------------
+
+  // The first control a row offers: Combine with, or Search in when a
+  // filter row locks Combine with.
+  function firstControl(row) {
+    return row.querySelector(
+      'select:not(:disabled), input:not([type="hidden"]):not(:disabled), summary'
+    );
+  }
+
+  /**
+   * The Strawberryfield filter prints every row up to its maximum and hides
+   * the unused ones with .hidden and aria-hidden="true". Its script shows
+   * and hides rows by toggling .hidden alone, so a row added with "Add
+   * another field" showed but stayed hidden from screen readers. .hidden
+   * is display: none, which already hides a row from everyone, so
+   * aria-hidden goes.
+   *
+   * "Add another field" moves focus to the new row's first control;
+   * Remove (which shifts the rows below up and hides the last) moves it to
+   * the row now in the removed one's place, or the last row when it was the
+   * last. Both say what happened through Drupal.announce. Only clicks and
+   * keypresses do this: rows the filters script adds on page load do not
+   * take focus.
+   *
+   * Add and Remove are links that tamu_theme_exposed_form_tab_order()
+   * marks role="button"; Space presses them, as it does a button (Enter
+   * already does, being a link).
+   */
+  Drupal.behaviors.tamuAdvancedSearchRows = {
+    attach: function (context) {
+      once('tamu-adv-rows', 'form.tamu-advanced-search', context).forEach(function (form) {
+        // Every row, the first included (the filter marks only the others
+        // data-advanced-wrapper).
+        var rows = function () {
+          return Array.prototype.slice.call(form.querySelectorAll('.tamu-adv-row'));
+        };
+        var shown = function () {
+          return rows().filter(function (row) {
+            return !row.classList.contains('hidden');
+          });
+        };
+        rows().forEach(function (row) {
+          row.removeAttribute('aria-hidden');
+        });
+
+        var buttons = '[data-advanced-search-addone], [data-advanced-search-delone]';
+        // The control Space pressed: its click is the script's own, so not
+        // isTrusted, but the user's.
+        var pressed = null;
+        form.addEventListener('keydown', function (event) {
+          if (event.key === ' ' && event.target.matches(buttons)) {
+            // Not a page scroll.
+            event.preventDefault();
+          }
+        });
+        form.addEventListener('keyup', function (event) {
+          if (event.key === ' ' && event.target.matches(buttons)) {
+            pressed = event.target;
+            event.target.click();
+            pressed = null;
+          }
+        });
+
+        // Capture phase: the Strawberryfield script stops the click from
+        // bubbling, and this has to see the rows before it changes them.
+        form.addEventListener('click', function (event) {
+          var control = event.target.closest(buttons);
+          if (!control || !(event.isTrusted || control === pressed)) {
+            return;
+          }
+          var adding = control.hasAttribute('data-advanced-search-addone');
+          var before = shown();
+          var at = before.indexOf(control.closest('.tamu-adv-row'));
+          // After the Strawberryfield script and after the filters
+          // behavior redraws the rows (both on the same click).
+          window.setTimeout(function () {
+            window.setTimeout(function () {
+              var after = shown();
+              var total = rows().length;
+              var target = null;
+              if (adding) {
+                target = after.filter(function (row) {
+                  return before.indexOf(row) === -1;
+                })[0];
+                if (target) {
+                  Drupal.announce(Drupal.t('Search row @n of @max added.', {
+                    '@n': after.indexOf(target) + 1,
+                    '@max': total
+                  }));
+                }
+              }
+              else if (after.length < before.length) {
+                target = after[Math.min(at, after.length - 1)];
+                Drupal.announce(Drupal.formatPlural(after.length,
+                  'Search row removed. 1 row left.',
+                  'Search row removed. @count rows left.'));
+              }
+              var focus = target ? firstControl(target) : null;
+              if (focus) {
+                focus.focus();
+              }
+            }, 0);
+          }, 0);
+        }, true);
+      });
+    }
+  };
+
+  // ---------------------------------------------------------------------
   // Summary line
   // ---------------------------------------------------------------------
 

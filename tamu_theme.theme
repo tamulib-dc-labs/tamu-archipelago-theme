@@ -96,7 +96,35 @@ function tamu_theme_form_views_exposed_form_alter(&$form, \Drupal\Core\Form\Form
     $form['search_api_fulltext']['#title'] = t('Search');
     $form['search_api_fulltext']['#title_display'] = 'invisible';
   }
+  tamu_theme_exposed_form_tab_order($form);
   tamu_theme_advanced_search_form_alter($form);
+}
+
+/**
+ * Normal tab order and button roles in Views exposed forms.
+ *
+ * format_strawberryfield_views gives every exposed form's Search button
+ * tabindex 1, and the advanced search filter gives "Add another field" 2
+ * and Remove 3. Positive tabindex pulls them ahead of everything else on
+ * the page (the first Tab went to the header search's Search button), so
+ * it goes and they follow the DOM order.
+ *
+ * Add and Remove are links that act as buttons (the filter's script
+ * cancels the navigation), so they say so; js/advanced-search.js makes
+ * Space press them, as it does a button.
+ */
+function tamu_theme_exposed_form_tab_order(array &$element) {
+  if (isset($element['#attributes']['tabindex']) && (int) $element['#attributes']['tabindex'] > 0) {
+    unset($element['#attributes']['tabindex']);
+  }
+  if (isset($element['#attributes']['data-advanced-search-addone']) || isset($element['#attributes']['data-advanced-search-delone'])) {
+    $element['#attributes']['role'] = 'button';
+  }
+  foreach (\Drupal\Core\Render\Element::children($element) as $key) {
+    if (is_array($element[$key])) {
+      tamu_theme_exposed_form_tab_order($element[$key]);
+    }
+  }
 }
 
 /**

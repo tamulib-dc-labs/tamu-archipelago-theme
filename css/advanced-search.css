@@ -353,6 +353,14 @@
   display: none;
 }
 
+/* At the most rows the filter hides "Add another field" with
+   .visually-hidden, which leaves an invisible stop in the tab order.
+   ".form-actions > a" to match the button rule above, whose :is() counts
+   as its heaviest selector (.form-actions > input.form-submit). */
+:root .archipelago-chiloe-theme #page .views-exposed-form.tamu-advanced-search .form-actions > a.adv-search-addone.visually-hidden {
+  display: none;
+}
+
 /* ---------- Phones: one control per line ---------- */
 
 @media (max-width: 767.98px) {
