@@ -353,6 +353,12 @@
   display: none;
 }
 
+/* At the most rows the filter hides "Add another field" with
+   .visually-hidden, which leaves an invisible stop in the tab order. */
+:root .archipelago-chiloe-theme #page .views-exposed-form.tamu-advanced-search .adv-search-addone.visually-hidden {
+  display: none;
+}
+
 /* ---------- Phones: one control per line ---------- */
 
 @media (max-width: 767.98px) {
