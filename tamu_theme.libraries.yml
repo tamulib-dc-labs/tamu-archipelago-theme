@@ -27,6 +27,12 @@ viewer:
     theme:
       css/viewer.css: { weight: 999 }
 
+# Item page metadata blocks (rights statement badge).
+item-metadata:
+  css:
+    theme:
+      css/item-metadata.css: {}
+
 footer:
   version: VERSION
   css:

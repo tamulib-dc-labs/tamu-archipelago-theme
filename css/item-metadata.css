@@ -1,0 +1,26 @@
+/* ============================================================
+   Item page metadata (/do/…)
+
+   The metadata display prints its own <style> for these blocks; rules
+   here only add what it leaves out.
+   ============================================================ */
+
+/* Rights statement badge: the RightsStatements.org button (a 300×60
+   white SVG on the maroon padding). The display gives the image only
+   max-width and padding, and with border-box sizing a width-less SVG in
+   the flex row shrank to its padding: a plain 32px maroon square. A set
+   width keeps the logo at 120px wide (152px less 2 × 16px padding).
+   Two classes: the display's style sits later in the page with one. */
+.tamu-rights .tamu-rights__badge img {
+  display: block;
+  width: 9.5rem;
+  max-width: none;
+}
+
+/* Phones: beside the badge the text had about 160px; put it underneath. */
+@media (max-width: 575.98px) {
+  :root .tamu-rights {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}
