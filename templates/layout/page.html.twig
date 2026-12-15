@@ -250,7 +250,15 @@
                   {{ page.breadcrumb_with_sidebar }}
                 </div>
                 <a id="main-content" tabindex="0"></a>
-                {{ page.content }}
+                {# The page's one H1 (tamu_theme_preprocess_page): the object's
+                   title, "Search results", and so on. The content is rendered
+                   first so that pages which bring their own visible H1 (the
+                   collection hero, basic pages) do not get a second one. #}
+                {% set tamu_main = page.content|render %}
+                {% if tamu_page_h1 and '<h1' not in (tamu_main ~ '') %}
+                  <h1 class="visually-hidden">{{ tamu_page_h1 }}</h1>
+                {% endif %}
+                {{ tamu_main }}
               </section>
             </main>
             {% if sidebar_first_exists %}
