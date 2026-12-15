@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * The photo hero at the top of every page ("TAMU Digital Collections" custom
+ * block, block_with_twig_templating).
+ *
+ * The block's own markup carries a visually hidden H1 with the site name.
+ * That made the site name the H1 of every page, so screen reader users
+ * moving by heading never reached the page's subject. The page's H1 now
+ * comes from templates/layout/page.html.twig (the site name on the home page
+ * only), so any H1 in this block is turned into a paragraph here: the text
+ * stays, as plain text, whatever an editor puts in the block.
+ */
+#}
+{% extends "block.html.twig" %}
+{% block content %}
+  <div{{ content_attributes.addClass('content') }}>
+    {{ content|render|replace({'<h1': '<p', '</h1>': '</p>'})|raw }}
+  </div>
+{% endblock %}

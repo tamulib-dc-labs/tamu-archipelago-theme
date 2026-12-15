@@ -26,6 +26,11 @@ viewer:
   css:
     theme:
       css/viewer.css: { weight: 999 }
+  js:
+    js/viewer-headings.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
 
 # Item page metadata blocks (rights statement badge).
 item-metadata:
