@@ -176,9 +176,12 @@ function tamu_theme_advanced_search_form_alter(array &$form) {
   tamu_theme_advanced_search_date_alter($form);
 
   // One Remove for the whole form (not per row) takes away the last row.
-  foreach (\Drupal\Core\Render\Element::children($form['actions'] ?? []) as $key) {
-    if (isset($form['actions'][$key]['#attributes']['data-advanced-search-delone'])) {
-      $form['actions'][$key]['#attributes']['aria-label'] = t('Remove last search row');
+  // (Element::children() takes its array by reference, so no `?? []`.)
+  if (isset($form['actions']) && is_array($form['actions'])) {
+    foreach (\Drupal\Core\Render\Element::children($form['actions']) as $key) {
+      if (isset($form['actions'][$key]['#attributes']['data-advanced-search-delone'])) {
+        $form['actions'][$key]['#attributes']['aria-label'] = t('Remove last search row');
+      }
     }
   }
 
