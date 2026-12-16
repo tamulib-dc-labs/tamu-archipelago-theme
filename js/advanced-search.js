@@ -493,9 +493,9 @@
    * keypresses do this: rows the filters script adds on page load do not
    * take focus.
    *
-   * Add and Remove are links that tamu_theme_exposed_form_tab_order()
-   * marks role="button"; Space presses them, as it does a button (Enter
-   * already does, being a link).
+   * Add and Remove are <button type="button"> (tamu_theme_link_to_button()),
+   * so Enter and Space press them natively, and a press from the keyboard
+   * is a trusted click like a mouse one.
    */
   Drupal.behaviors.tamuAdvancedSearchRows = {
     attach: function (context) {
@@ -515,28 +515,14 @@
         });
 
         var buttons = '[data-advanced-search-addone], [data-advanced-search-delone]';
-        // The control Space pressed: its click is the script's own, so not
-        // isTrusted, but the user's.
-        var pressed = null;
-        form.addEventListener('keydown', function (event) {
-          if (event.key === ' ' && event.target.matches(buttons)) {
-            // Not a page scroll.
-            event.preventDefault();
-          }
-        });
-        form.addEventListener('keyup', function (event) {
-          if (event.key === ' ' && event.target.matches(buttons)) {
-            pressed = event.target;
-            event.target.click();
-            pressed = null;
-          }
-        });
 
         // Capture phase: the Strawberryfield script stops the click from
         // bubbling, and this has to see the rows before it changes them.
+        // Only the user's presses: the filters behavior's own addOne.click()
+        // on page load is not trusted.
         form.addEventListener('click', function (event) {
           var control = event.target.closest(buttons);
-          if (!control || !(event.isTrusted || control === pressed)) {
+          if (!control || !event.isTrusted) {
             return;
           }
           var adding = control.hasAttribute('data-advanced-search-addone');

@@ -101,7 +101,7 @@ function tamu_theme_form_views_exposed_form_alter(&$form, \Drupal\Core\Form\Form
 }
 
 /**
- * Normal tab order and button roles in Views exposed forms.
+ * Normal tab order and real buttons in Views exposed forms.
  *
  * format_strawberryfield_views gives every exposed form's Search button
  * tabindex 1, and the advanced search filter gives "Add another field" 2
@@ -109,22 +109,42 @@ function tamu_theme_form_views_exposed_form_alter(&$form, \Drupal\Core\Form\Form
  * the page (the first Tab went to the header search's Search button), so
  * it goes and they follow the DOM order.
  *
- * Add and Remove are links that act as buttons (the filter's script
- * cancels the navigation), so they say so; js/advanced-search.js makes
- * Space press them, as it does a button.
+ * Add and Remove come as links to the current page that act as buttons
+ * (the filter's script cancels the navigation), so they become
+ * <button type="button"> (WCAG 4.1.2): announced as buttons, pressed with
+ * Enter and Space, and never navigate. The filter's script finds them by
+ * their data-advanced-search-* attributes, which they keep.
  */
 function tamu_theme_exposed_form_tab_order(array &$element) {
   if (isset($element['#attributes']['tabindex']) && (int) $element['#attributes']['tabindex'] > 0) {
     unset($element['#attributes']['tabindex']);
   }
   if (isset($element['#attributes']['data-advanced-search-addone']) || isset($element['#attributes']['data-advanced-search-delone'])) {
-    $element['#attributes']['role'] = 'button';
+    tamu_theme_link_to_button($element);
   }
   foreach (\Drupal\Core\Render\Element::children($element) as $key) {
     if (is_array($element[$key])) {
       tamu_theme_exposed_form_tab_order($element[$key]);
     }
   }
+}
+
+/**
+ * Turns a '#type' => 'link' element into a <button type="button">.
+ *
+ * Its attributes (classes, data-*, #access, #weight) stay. #group goes:
+ * format_strawberryfield_views has already moved these into the form
+ * actions or their row by the time a theme alters the form.
+ */
+function tamu_theme_link_to_button(array &$element) {
+  if (($element['#type'] ?? '') !== 'link') {
+    return;
+  }
+  $element['#type'] = 'html_tag';
+  $element['#tag'] = 'button';
+  $element['#value'] = $element['#title'] ?? '';
+  $element['#attributes']['type'] = 'button';
+  unset($element['#title'], $element['#url'], $element['#options'], $element['#group'], $element['#attributes']['role']);
 }
 
 /**
@@ -155,16 +175,51 @@ function tamu_theme_advanced_search_form_alter(array &$form) {
   $form['#attributes']['class'][] = 'tamu-advanced-search';
   tamu_theme_advanced_search_date_alter($form);
 
+  // One Remove for the whole form (not per row) takes away the last row.
+  // (Element::children() takes its array by reference, so no `?? []`.)
+  if (isset($form['actions']) && is_array($form['actions'])) {
+    foreach (\Drupal\Core\Render\Element::children($form['actions']) as $key) {
+      if (isset($form['actions'][$key]['#attributes']['data-advanced-search-delone'])) {
+        $form['actions'][$key]['#attributes']['aria-label'] = t('Remove last search row');
+      }
+    }
+  }
+
   foreach ($rows as $key => $index) {
     $row = &$form[$key];
     $row['#attributes']['class'][] = 'tamu-adv-row';
+    // Rows are numbered by place: Classic Mode prints every row and shows
+    // the first ones, and Remove shifts values up rather than moving rows,
+    // so the fieldset "_wrapper_1" is always the second row on screen.
+    $number = $index + 1;
+    // Every row's legend says which row it is (WCAG 2.4.6), so a screen
+    // reader tells "Search row 2" from "Search row 3". The first keeps the
+    // filter's own label ("Search for") as its visible heading.
+    if ($index === 0) {
+      $row['#title'] = t('@label<span class="visually-hidden">, search row @n</span>', [
+        '@label' => $row['#title'] ?? t('Search for'),
+        '@n' => $number,
+      ]);
+    }
+    else {
+      $row['#title'] = t('Search row @n', ['@n' => $number]);
+      $row['#title_display'] = 'invisible';
+    }
     // Labels show once, over the first row; the others carry them for
     // screen readers only.
     $display = $index === 0 ? 'before' : 'invisible';
     foreach (\Drupal\Core\Render\Element::children($row) as $child) {
       $element = &$row[$child];
       $type = $element['#attributes']['data-advanced-search-type'] ?? NULL;
-      if ($type === 'op' || $type === 'group_op') {
+      if (isset($element['#attributes']['data-advanced-search-delone'])) {
+        // Each row's Remove names its row (WCAG 4.1.2). The name starts
+        // with the visible "Remove" (WCAG 2.5.3, Label in Name).
+        $element['#attributes']['aria-label'] = t('@remove search row @n', [
+          '@remove' => (string) ($element['#value'] ?? t('Remove')),
+          '@n' => $number,
+        ]);
+      }
+      elseif ($type === 'op' || $type === 'group_op') {
         $element['#title'] = t('Combine with');
         $element['#title_display'] = 'invisible';
         $element['#weight'] = -10;
