@@ -575,8 +575,10 @@ body.page-view-solr-search-content.layout-sidebar-first #sidebar_first .block-fa
   color: var(--primary-brand);
 }
 
-/* Field labels (Abstract): AUX h4-h6 are Open Sans; sentence case. */
-:is(.view-id-solr_search_content, .view-id-advanced_search, .view-id-solr_search_collections).view-display-id-page_1 .layout__region--second h4 {
+/* Field labels (Abstract): AUX h4-h6 are Open Sans; sentence case. The
+   Abstract label is an h3 (under the h2 result title); h4 kept until the
+   search-results metadata display on prod is updated. */
+:is(.view-id-solr_search_content, .view-id-advanced_search, .view-id-solr_search_collections).view-display-id-page_1 .layout__region--second :is(h3, h4) {
   margin: 0.75rem 0 0.125rem;
   font-family: var(--open-sans);
   font-size: 0.85rem;
@@ -587,7 +589,7 @@ body.page-view-solr-search-content.layout-sidebar-first #sidebar_first .block-fa
   color: var(--primary-brand-light);
 }
 
-:is(.view-id-solr_search_content, .view-id-advanced_search, .view-id-solr_search_collections).view-display-id-page_1 .layout__region--second h4:first-child {
+:is(.view-id-solr_search_content, .view-id-advanced_search, .view-id-solr_search_collections).view-display-id-page_1 .layout__region--second :is(h3, h4):first-child {
   margin-top: 0;
 }
 
