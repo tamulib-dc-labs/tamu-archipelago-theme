@@ -399,8 +399,12 @@ function tamu_theme_page_heading(bool $is_front): string {
 /**
  * Implements hook_page_attachments_alter().
  *
- * Puts schema.org JSON-LD in the <head> of every object and collection page,
- * rendered from the "schema.org" Metadata Display (/metadatadisplay/9).
+ * Puts two things in the <head> of every object and collection page, each
+ * rendered from a Metadata Display:
+ * - schema.org JSON-LD, from "schema.org" (/metadatadisplay/9).
+ * - The meta description and Open Graph / Twitter card tags, from the display
+ *   named "Social Meta Tags". It is found by name, so renaming it turns the
+ *   tags off.
  */
 function tamu_theme_page_attachments_alter(array &$attachments) {
   $route_match = \Drupal::routeMatch();
@@ -417,10 +421,13 @@ function tamu_theme_page_attachments_alter(array &$attachments) {
     return;
   }
   $data = json_decode($node->get($field)->value, TRUE);
-  $display = \Drupal::entityTypeManager()->getStorage('metadatadisplay_entity')->load(9);
-  if (!$data || !$display) {
+  if (!$data) {
     return;
   }
+  $storage = \Drupal::entityTypeManager()->getStorage('metadatadisplay_entity');
+  $schema_display = $storage->load(9);
+  $social_displays = $storage->loadByProperties(['name' => 'Social Meta Tags']);
+  $social_display = $social_displays ? reset($social_displays) : NULL;
 
   // Same file order and context that Archipelago's own formatter passes.
   foreach (\Drupal\strawberryfield\Tools\StrawberryfieldJsonHelper::AS_FILE_TYPE as $key) {
@@ -438,36 +445,45 @@ function tamu_theme_page_attachments_alter(array &$attachments) {
   \Drupal::moduleHandler()->alter('format_strawberryfield_twigcontext', $context);
   $context += $original;
 
-  // A template error must not take the page down with it.
-  try {
-    $build = $display->processHtml($context);
-    $json = json_decode((string) \Drupal::service('renderer')->renderInIsolation($build), FALSE, 512, JSON_THROW_ON_ERROR);
-  }
-  catch (\Throwable $e) {
-    \Drupal::logger('tamu_theme')->error('No schema.org JSON-LD for node @nid: @message', [
-      '@nid' => $node->id(),
-      '@message' => $e->getMessage(),
-    ]);
-    return;
+  $cache = \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($attachments);
+
+  $json = $schema_display ? tamu_theme_metadata_display_json($schema_display, $context, $cache) : NULL;
+  if ($json) {
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#type' => 'html_tag',
+        '#tag' => 'script',
+        '#attributes' => ['type' => 'application/ld+json'],
+        // Markup::create() stops Drupal turning & into &amp; inside the JSON.
+        // That is safe only because JSON_HEX_TAG escapes < and >.
+        '#value' => \Drupal\Core\Render\Markup::create(json_encode($json, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
+      ],
+      'tamu_schema_org',
+    ];
   }
 
-  $attachments['#attached']['html_head'][] = [
-    [
-      '#type' => 'html_tag',
-      '#tag' => 'script',
-      '#attributes' => ['type' => 'application/ld+json'],
-      // Markup::create() stops Drupal turning & into &amp; inside the JSON.
-      // That is safe only because JSON_HEX_TAG escapes < and >.
-      '#value' => \Drupal\Core\Render\Markup::create(json_encode($json, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
-    ],
-    'tamu_schema_org',
-  ];
+  // A list with one object per <meta> tag, its keys being the attributes.
+  $tags = $social_display ? tamu_theme_metadata_display_json($social_display, $context, $cache) : NULL;
+  foreach (is_array($tags) ? $tags : [] as $tag) {
+    $attributes = array_filter(array_intersect_key((array) $tag, array_flip(['name', 'property', 'content'])), 'is_string');
+    $name = $attributes['name'] ?? $attributes['property'] ?? NULL;
+    if ($name === NULL || !isset($attributes['content'])) {
+      continue;
+    }
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#type' => 'html_tag',
+        '#tag' => 'meta',
+        '#attributes' => $attributes,
+      ],
+      'tamu_meta_' . $name,
+    ];
+  }
 
-  // Refresh when the object, the template or the embargo changes.
-  $cache = \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($attachments)
-    ->merge(\Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($build))
-    ->addCacheableDependency($node)
-    ->addCacheableDependency($display)
+  // Refresh when the object, a Metadata Display or the embargo changes. The
+  // list tag covers a display that is created or renamed later.
+  $cache->addCacheableDependency($node)
+    ->addCacheTags($storage->getEntityType()->getListCacheTags())
     ->addCacheTags(['format_strawberryfield:all_embargo', 'config:format_strawberryfield.embargo_settings'])
     ->addCacheContexts(['user.roles']);
   if ($embargo[1]) {
@@ -480,4 +496,29 @@ function tamu_theme_page_attachments_alter(array &$attachments) {
     $cache->setCacheMaxAge(0);
   }
   $cache->applyTo($attachments);
+}
+
+/**
+ * Renders a Metadata Display that outputs JSON and decodes the result.
+ *
+ * A template error is logged and gives NULL, so it never takes the page down.
+ * The display's cache metadata is added to $cache either way, so a page is
+ * refreshed once its template is fixed.
+ */
+function tamu_theme_metadata_display_json(\Drupal\format_strawberryfield\MetadataDisplayInterface $display, array $context, \Drupal\Core\Cache\CacheableMetadata $cache) {
+  $cache->addCacheableDependency($display);
+  try {
+    $build = $display->processHtml($context);
+    $output = (string) \Drupal::service('renderer')->renderInIsolation($build);
+    $cache->addCacheableDependency(\Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($build));
+    return json_decode($output, FALSE, 512, JSON_THROW_ON_ERROR);
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('tamu_theme')->error('No output from Metadata Display "@display" for node @nid: @message', [
+      '@display' => $display->label(),
+      '@nid' => $context['node']->id(),
+      '@message' => $e->getMessage(),
+    ]);
+    return NULL;
+  }
 }
