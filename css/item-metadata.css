@@ -24,3 +24,46 @@
     gap: 0.75rem;
   }
 }
+
+/* Heading levels in the Object Description display (WCAG 1.3.1). The
+   display's headings used to skip levels: h4 "Administrative Information"
+   then h6, h4 transcription headings and an h5 media title, all straight
+   under the page's h1. They are now h2/h3; these rules keep the look the
+   old levels had (slim.css sizes; Barrio's oswald_droid.css uppercases
+   every h2 and italicises every h3), so nothing changes on screen. */
+.tamu-admininfo__title {
+  margin-bottom: 0;
+  font-family: var(--open-sans);
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: none;
+  color: var(--gray-700);
+}
+
+.tamu-admininfo__subtitle {
+  font-family: var(--open-sans);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--gray-800);
+}
+
+/* Transcription tab: "Generative AI Details", "Handwritten Text…".
+   .clover-browse (cards.css) sets font, weight and colour, not size. */
+h2.clover-browse {
+  font-size: 1.35rem;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+/* A/V external controller blueprint: the media title. */
+.sbf_media_control .mediaTitle {
+  font-family: var(--work-sans);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--black);
+}

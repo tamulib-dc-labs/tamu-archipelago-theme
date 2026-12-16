@@ -1,0 +1,43 @@
+{#
+/**
+ * @file
+ * Theme override for a views mini-pager.
+ *
+ * Copy of bootstrap_barrio's views-mini-pager.html.twig without its visually
+ * hidden h4 "Pagination" heading, which skipped heading levels (WCAG 1.3.1).
+ * The nav's aria-label names the landmark instead. See pager.html.twig.
+ *
+ * @see template_preprocess_views_mini_pager()
+ */
+#}
+{% if items.previous or items.next %}
+  <nav aria-label="{{ 'Pagination'|t }}">
+    <ul class="js-pager__items pagination">
+      {% if items.previous %}
+        <li class="page-item">
+          <a class="page-link" href="{{ items.previous.href }}" title="{{ 'Go to previous page'|t }}" rel="prev"{{ items.previous.attributes|without('href', 'title', 'rel') }}>
+            <span class="visually-hidden">{{ 'Previous page'|t }}</span>
+            <span aria-hidden="true">{{ items.previous.text|default('‹‹'|t) }}</span>
+          </a>
+        </li>
+      {% endif %}
+      {% if items.current %}
+        <li class="page-item">
+          <span class="page-link">
+            {% trans %}
+              Page {{ items.current }}
+            {% endtrans %}
+          </span>
+        </li>
+      {% endif %}
+      {% if items.next %}
+        <li class="page-item">
+          <a class="page-link" href="{{ items.next.href }}" title="{{ 'Go to next page'|t }}" rel="next"{{ items.next.attributes|without('href', 'title', 'rel') }}>
+            <span class="visually-hidden">{{ 'Next page'|t }}</span>
+            <span aria-hidden="true">{{ items.next.text|default('››'|t) }}</span>
+          </a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
