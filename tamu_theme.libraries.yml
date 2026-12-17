@@ -21,8 +21,10 @@ cards:
     - core/drupal
     - core/once
 
+# Bump the version when these files change: Cloudflare caches theme assets
+# for 4 hours, keyed on the ?v= query string it sets.
 viewer:
-  version: VERSION
+  version: 1.1
   css:
     theme:
       css/viewer.css: { weight: 999 }
