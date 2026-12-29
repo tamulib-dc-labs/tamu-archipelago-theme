@@ -88,15 +88,67 @@
   padding-bottom: 2rem;
 }
 
-/* ── About tab: featured image or link at the top of about_collection ─────── */
+/* ── About tab: featured image at the top of about_collection ─────────────── */
+/* The markup lives in each collection's about_collection metadata:
+   <div class="about-collection__feature">
+     <a href="…"><img …><span class="about-collection__cta">…</span></a>
+   </div>
+   Add about-collection__feature--hero-middle to the div when the subject of
+   the collection's hero photo sits below the default top crop. */
+.about-collection {
+  display: flow-root; /* contain the floated feature */
+}
+
 .about-collection__feature {
   margin: 0 0 1.5rem;
+}
+
+.about-collection__feature a {
+  display: block;
+  text-decoration: none;
 }
 
 .about-collection__feature img {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+.about-collection__feature .about-collection__cta {
+  display: block;
+  padding: 0.75rem 1rem;
+  background-color: var(--primary-brand);
+  color: var(--white);
+  font-family: var(--work-sans);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.about-collection__feature a:is(:hover, :focus-visible) .about-collection__cta {
+  background-color: var(--primary-brand-light);
+  text-decoration: underline;
+}
+
+/* Beside the text once there is room for both. */
+@media (min-width: 992px) {
+  .about-collection__feature {
+    float: left;
+    width: 55%;
+    margin: 0 2rem 1rem 0;
+  }
+}
+
+.node--type-digital-object-collection:has(.about-collection__feature--hero-middle) .tamu-collection-hero img {
+  object-position: center 45%;
+}
+
+/* ── "Filter by title" form above the collection's objects ─────────────────── */
+/* The text field is 100 characters wide and Chiloé sets flex-shrink: 0 on it,
+   which pushed it and the Apply button off the right edge of phones and
+   tablets. The long selector is needed to outrank Chiloé's. */
+:root .archipelago-chiloe-theme #page .views-exposed-form form[id^="views-exposed-form-collection-membership"] .form-type-textfield {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 /* ── Full-width breakout for the hero on collection pages ──────────────────── */
