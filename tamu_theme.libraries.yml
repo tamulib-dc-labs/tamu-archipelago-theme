@@ -40,6 +40,12 @@ item-metadata:
     theme:
       css/item-metadata.css: {}
 
+# Item and collection pages: About, Description, Download, Share.
+item-tabs:
+  css:
+    theme:
+      css/item-tabs.css: { weight: 999 }
+
 footer:
   version: VERSION
   css:
