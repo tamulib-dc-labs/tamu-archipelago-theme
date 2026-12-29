@@ -88,6 +88,17 @@
   padding-bottom: 2rem;
 }
 
+/* ── About tab: featured image or link at the top of about_collection ─────── */
+.about-collection__feature {
+  margin: 0 0 1.5rem;
+}
+
+.about-collection__feature img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 /* ── Full-width breakout for the hero on collection pages ──────────────────── */
 /* The DS layout puts the node inside a narrow content column; escape it. */
 .node--type-digital-object-collection .tamu-collection-hero {
