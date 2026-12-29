@@ -1,0 +1,134 @@
+/* ============================================================
+   Tabs on item and collection pages (/do/…)
+
+   ul#nav-tab, printed by the metadata display: About, Description and
+   View Transcription switch the content, so they are underlined tabs.
+   Download and Share open menus, so they are buttons on the right.
+   The staff tabs (View, Edit…) are a different list, without the id.
+   ============================================================ */
+
+#page ul#nav-tab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border-bottom: 1px solid var(--gray-300);
+}
+
+/* !important: header.css sets `li.nav-item` margin and `.nav-link` padding
+   with it. */
+#page ul#nav-tab > .nav-item {
+  margin-bottom: 0 !important;
+  padding: 0;
+}
+
+#page ul#nav-tab > .nav-item:not(.dropdown) {
+  margin-right: 1.25rem;
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+
+#page ul#nav-tab > .nav-item > .nav-link {
+  margin: 0 0 -1px; /* sit on the list's bottom border */
+  padding: 0.75rem 0 !important;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--gray-700);
+  font-family: var(--work-sans);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+#page ul#nav-tab > .nav-item > .nav-link:hover {
+  border-bottom-color: var(--gray-400);
+  color: var(--primary-brand);
+}
+
+#page ul#nav-tab > .nav-item > .nav-link.active {
+  border-bottom-color: var(--primary-brand);
+  color: var(--primary-brand);
+}
+
+#page ul#nav-tab > .nav-item > .nav-link:focus-visible {
+  outline: 2px solid var(--primary-brand);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ── Download and Share ───────────────────────────────────────────────── */
+
+/* The first button takes the free space, which pushes both right. */
+#page ul#nav-tab > .nav-item:not(.dropdown) + .dropdown {
+  margin-left: auto;
+}
+
+#page ul#nav-tab > .dropdown > .nav-link {
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.9rem !important;
+  border: 1px solid var(--primary-brand);
+  border-radius: 4px;
+  color: var(--primary-brand);
+  font-size: 0.9375rem;
+}
+
+#page ul#nav-tab > .dropdown > .nav-link:is(:hover, .show) {
+  border-color: var(--primary-brand);
+  background-color: var(--primary-brand);
+  color: var(--white);
+}
+
+#page ul#nav-tab .dropdown-menu {
+  --bs-position: end; /* Bootstrap reads this: line up with the button's right edge */
+  padding: 0.5rem 0;
+  border: 1px solid var(--gray-300);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* Phones: tabs, then the line under them, then the buttons on a row of
+   their own, starting at the left. */
+@media (max-width: 575.98px) {
+  #page ul#nav-tab {
+    border-bottom: 0;
+  }
+
+  #page ul#nav-tab::before {
+    content: '';
+    order: 1;
+    flex: 0 0 100%;
+    height: 1px;
+    margin-top: -1px;
+    background-color: var(--gray-300);
+  }
+
+  #page ul#nav-tab > .nav-item > .nav-link {
+    position: relative; /* the active underline covers the line */
+    margin-bottom: 0;
+  }
+
+  #page ul#nav-tab > .dropdown {
+    order: 2;
+    margin-top: 0.5rem;
+  }
+
+  #page ul#nav-tab > .nav-item:not(.dropdown) + .dropdown {
+    margin-left: 0;
+  }
+
+  #page ul#nav-tab .dropdown-menu {
+    --bs-position: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #page ul#nav-tab > .nav-item > .nav-link {
+    transition: none;
+  }
+}
